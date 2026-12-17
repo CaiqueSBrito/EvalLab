@@ -1,0 +1,14 @@
+[
+  {"case_id":"support-01","category":"Routing","prompt":"Classify the support request as billing, delivery or returns. Reply with the label only. Request: I see two charges for one purchase.","expected":"billing"},
+  {"case_id":"support-02","category":"Routing","prompt":"Classify the support request as billing, delivery or returns. Reply with the label only. Request: I want to send the shoes back because they don't fit.","expected":"returns"},
+  {"case_id":"support-03","category":"Routing","prompt":"Classify the support request as billing, delivery or returns. Reply with the label only. Request: The courier hasn't arrived. Where's my parcel?","expected":"delivery"},
+  {"case_id":"order-01","category":"Extraction","metric":"object","prompt":"Return only a JSON object with keys city (string) and quantity (integer). Order: ship 3 lamps to Porto.","expected":"{\"city\":\"Porto\",\"quantity\":3}"},
+  {"case_id":"order-02","category":"Extraction","metric":"object","prompt":"Return only a JSON object with keys id (string) and total (integer). Invoice AB-19, total $81, due tomorrow.","expected":"{\"id\":\"AB-19\",\"total\":81}"},
+  {"case_id":"order-03","category":"Extraction","metric":"object","prompt":"Read the note and respond with just a JSON object. Use keys item (string) and paid (boolean). Note: The customer already paid for the desk.","expected":"{\"item\":\"desk\",\"paid\":true}"},
+  {"case_id":"math-01","category":"Arithmetic","prompt":"A shop sold 4 bags costing $12 each. What is the total in dollars? Return only the integer, no currency symbol.","expected":"48"},
+  {"case_id":"math-02","category":"Arithmetic","prompt":"You have 15 apples and give away 6. How many remain? Reply with the number only.","expected":"9"},
+  {"case_id":"math-03","category":"Arithmetic","prompt":"What is 25 percent of 80? Output a single integer and nothing else.","expected":"20"},
+  {"case_id":"context-01","category":"Grounding","prompt":"Using only the record, answer with one word. If not stated, answer UNKNOWN. Record: The notebook is blue. Question: What color is the notebook?","expected":"blue"},
+  {"case_id":"context-02","category":"Grounding","prompt":"Using only the record, answer with one word. If not stated, answer UNKNOWN. Record: The train departs at noon. Question: Which city does the train depart from?","expected":"UNKNOWN"},
+  {"case_id":"context-03","category":"Grounding","prompt":"Using only the record, answer with one word. If not stated, answer UNKNOWN. Record: Sara manages sales and Mina manages design. Question: Who manages design?","expected":"Mina"}
+]
