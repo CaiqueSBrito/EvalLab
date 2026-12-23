@@ -17,7 +17,7 @@ const escapeHTML = (value) =>
 const number = (n, digits = 0) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n);
 const money = (n) =>
-  n === null ? "Unknown" : `$${n < 0.01 ? n.toFixed(4) : n.toFixed(3)}`;
+  n === null ? "Unknown" : `$${n < 0.01 ? n.toFixed(7) : n.toFixed(3)}`;
 const dateLabel = (value) =>
   new Date(value).toLocaleString("en-US", {
     dateStyle: "medium",

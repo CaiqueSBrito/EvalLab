@@ -21,11 +21,17 @@ class EvaluationTests(unittest.TestCase):
     def test_missing_price_is_not_free(self):
         case = Case('3', 'Math', '2+2', '4')
         def complete(model, prompt):
-            return '4', (4, 2)
+            return '4', (4, 2), None
         self.assertIsNone(measure(case, 'a', {}, complete)['cost_usd'])
         row = measure(case, 'a', {'a': [1, 3]}, complete)
         self.assertAlmostEqual(row['cost_usd'], 0.00001)
         self.assertTrue(row['passed'])
+
+    def test_billed_cost_overrides_rate_estimate_including_zero(self):
+        for cost in (0, 0.000023):
+            row = measure(Case('3', 'Math', '2+2', '4'), 'a', {'a': [1, 3]},
+                          lambda model, prompt: ('4', (4, 2), cost))
+            self.assertEqual(row['cost_usd'], cost)
 
     def test_error_preserves_case_without_echoing_private_provider_message(self):
         def limited(model, prompt):

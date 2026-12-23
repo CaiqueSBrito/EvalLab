@@ -61,7 +61,10 @@ def ask(base_url, key, model, prompt):
     tokens = result['usage']['prompt_tokens'], result['usage']['completion_tokens']
     if not isinstance(answer, str) or not all(type(n) is int and n >= 0 for n in tokens):
         raise ValueError('Invalid completion')
-    return answer, tokens
+    cost = result['usage'].get('cost')
+    if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+        cost = None
+    return answer, tokens, cost
 
 
 def measure(case, model, rates, complete):
@@ -70,7 +73,7 @@ def measure(case, model, rates, complete):
                cost_usd=None, passed=False, score=0.0, error=None)
     start = time.perf_counter_ns()
     try:
-        answer, (sent, received) = complete(model, case.prompt)
+        answer, (sent, received), billed = complete(model, case.prompt)
     except HTTPError as exc:
         row['error'] = f'HTTP {exc.code}'
     except (URLError, TimeoutError, ConnectionError, OSError):
@@ -83,7 +86,9 @@ def measure(case, model, rates, complete):
         score = case.evaluate(answer)
         row.update(answer=answer, input_tokens=sent, output_tokens=received,
                    score=score, passed=score == 1)
-        if model in rates:
+        if billed is not None:
+            row['cost_usd'] = billed
+        elif model in rates:
             price_in, price_out = rates[model]
             row['cost_usd'] = (sent * price_in + received * price_out) / 1_000_000
     return row
@@ -113,6 +118,10 @@ def main():
         if len(pair) != 2 or any(not math.isfinite(n) or n < 0 for n in pair):
             parser.error(f'Invalid rates for {name}')
     key = os.getenv('EVALLAB_API_KEY')
+    if args.base_url.rstrip('/') == 'https://openrouter.ai/api/v1':
+        key = os.getenv('OPENROUTER_API_KEY') or key
+        if not key:
+            parser.error('Set OPENROUTER_API_KEY for OpenRouter.')
 
     def complete(model, prompt):
         return ask(args.base_url, key, model, prompt)

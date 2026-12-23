@@ -8,18 +8,26 @@ Compare two language models on the same prompts, inspect individual failures and
 
 ## What the demonstration measures
 
-One warm run of **12 synthetic English tasks per model**, in four groups: support routing, typed JSON extraction, arithmetic and grounded QA. These are actual, unedited local responses from Ollama 0.40.14, not prewritten completions. The full prompts, references, generated text and per-case measurements are in the JSON above.
+One run of **12 synthetic English tasks per model**, in four groups: support routing, typed JSON extraction, arithmetic and grounded QA. The linked JSON contains the full prompts, references, unedited OpenRouter responses and per-request measurements.
 
-| Model | Local digest prefix | Exact passes | Mean request latency |
-|---|---|---:|---:|
-| `qwen2.5:0.5b` | `a8b0c5157701` | 5/12 | 42.68 ms |
-| `smollm2:135m` | `9077fe9d2ae1` | 2/12 | 113.89 ms |
+| Model | Passes | Mean request latency | Total cost (USD) |
+|---|---:|---:|---:|
+| `openai/gpt-4.1-nano` | 10/12 | 1,075.27 ms | $0.0000729 |
+| `google/gemini-2.5-flash-lite` | 9/12 | 532.60 ms | $0.0000678 |
 
-The small sample illustrates **failure analysis**, not general model quality. For instance, a correct number surrounded by prose fails an integer-only contract. Latency includes local HTTP transport and generation; it varies with hardware, load, response length and model revision. One unscored warm-up per model is excluded. No hosted token price applies to the local run; unknown cost is `null`, not an estimate of electricity or hardware costs.
+The 24 requests cost **$0.0001407** according to `usage.cost`. All five failed responses contained Markdown fences around an otherwise correct JSON object. A consumer expecting raw JSON cannot parse that output directly. The runner does not strip fences or force structured output. This small sample illustrates contract failures, not general model quality. Latency includes HTTP transport and generation; no warm-up calls were made.
 
 ## Reproduce or extend
 
-Python 3.12+, no Python dependencies. Start Ollama locally and pull the models, then run:
+Set `OPENROUTER_API_KEY` in your environment, then run:
+
+```sh
+python benchmark.py --base-url https://openrouter.ai/api/v1 \
+  --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano \
+  --output results.json
+```
+
+Python 3.12+, no Python dependencies. Alternatively, start Ollama locally and run:
 
 ```sh
 ollama pull smollm2:135m
@@ -31,7 +39,7 @@ Import `results.json` in the dashboard. To serve a new default dataset locally, 
 
 For another OpenAI-compatible endpoint, set `EVALLAB_API_KEY` in your shell if needed, then use `--base-url` with the provider's HTTPS API root (including `/v1` if required), `--models` followed by model IDs, and optionally `--rates prices.json`. The runner appends `/chat/completions`, requests temperature 0 and up to 96 completion tokens, and expects text plus `usage.prompt_tokens` and `usage.completion_tokens`. Use only trusted endpoints. Hosted calls, including warm-ups, may incur charges.
 
-`prices.json` maps each model ID to `[input_USD_per_million, output_USD_per_million]`. Estimated cost uses reported token counts and these two rates; caching discounts and special pricing are not modeled. If a request fails, the runner records the case as failed with an error category, writes the run and exits nonzero. Errors count in the pass-rate denominator; unknown costs are excluded from cost averages.
+The runner prefers `usage.cost` in USD, including zero. Otherwise, `prices.json` maps each model ID to `[input_USD_per_million, output_USD_per_million]` to estimate cost from token counts without discounts. If a request fails, the runner records the case as failed with an error category, writes the run and exits nonzero. Errors count in the pass-rate denominator; unknown costs are excluded from cost averages.
 
 ## Evaluation contract
 
