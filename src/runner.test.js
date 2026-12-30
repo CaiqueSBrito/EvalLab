@@ -1,6 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCases, run } from "./runner.js";
+import { readFile } from "node:fs/promises";
+
+const fixtures = JSON.parse(await readFile(new URL("../scoring-fixtures.json", import.meta.url), "utf8"));
+
+test("shared JSON scoring fixtures conform", async (t) => {
+  const runCases = fixtures.map((fixture, index) => ({
+    case_id: String(index), category: "fixture", prompt: "fixture",
+    expected: fixture.expected,
+    metric: fixture.metric,
+  }));
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  for (const [index, fixture] of fixtures.entries()) {
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({choices: [{message: {content: fixture.answer}}],
+        usage: {prompt_tokens: 0, completion_tokens: 0}}),
+    });
+    const result = await run({cases: [runCases[index]], models: ["fixture"]});
+    assert.equal(result.rows[0].score, fixture.score, fixture.name);
+  }
+});
 
 const cases = [
   {
@@ -18,6 +40,24 @@ const cases = [
     metric: "object",
   },
 ];
+
+test("re-scoring published rows preserves every stored score", async (t) => {
+  const results = JSON.parse(await readFile(new URL("../public/results.json", import.meta.url), "utf8"));
+  const suite = JSON.parse(await readFile(new URL("../cases.json", import.meta.url), "utf8"));
+  const byId = new Map(suite.map((item) => [item.case_id, item]));
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  for (const row of results.rows) {
+    const item = byId.get(row.case_id);
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({choices: [{message: {content: row.answer}}],
+        usage: {prompt_tokens: 0, completion_tokens: 0}}),
+    });
+    const result = await run({cases: [{...item}], models: ["fixture"]});
+    assert.equal(result.rows[0].score, row.score, `${row.model}/${row.case_id}`);
+  }
+});
 
 test("parseCases validates bounds, uniqueness, required fields, and object references", () => {
   assert.equal(parseCases(JSON.stringify(cases)).length, 2);

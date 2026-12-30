@@ -1,5 +1,5 @@
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MAX_TOKENS = 256;
+const MAX_TOKENS = 96;
 const MAX_TEXT = 16_384;
 
 export function parseCases(value) {
@@ -40,10 +40,25 @@ export function parseCases(value) {
   });
 }
 
+function normalizeText(text) {
+  return text.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function jsonEqual(left, right) {
+  if (left === null || right === null || typeof left !== "object" || typeof right !== "object")
+    return left === right;
+  if (Array.isArray(left) || Array.isArray(right))
+    return Array.isArray(left) && Array.isArray(right) &&
+      left.length === right.length && left.every((value, index) => jsonEqual(value, right[index]));
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length &&
+    leftKeys.every((key) => Object.hasOwn(right, key) && jsonEqual(left[key], right[key]));
+}
+
 function evaluate(item, answer) {
-  const normalize = (text) => text.trim().toLowerCase().replace(/\s+/g, " ");
   if (item.metric === "exact")
-    return Number(normalize(item.expected) === normalize(answer));
+    return Number(normalizeText(item.expected) === normalizeText(answer));
   const target = JSON.parse(item.expected);
   let actual;
   try {
@@ -55,12 +70,7 @@ function evaluate(item, answer) {
   const keys = new Set([...Object.keys(target), ...Object.keys(actual)]);
   let matches = 0;
   for (const key of keys)
-    if (
-      Object.hasOwn(target, key) &&
-      Object.hasOwn(actual, key) &&
-      typeof target[key] === typeof actual[key] &&
-      target[key] === actual[key]
-    )
+    if (Object.hasOwn(target, key) && Object.hasOwn(actual, key) && jsonEqual(target[key], actual[key]))
       matches++;
   return keys.size ? matches / keys.size : 1;
 }

@@ -1,0 +1,22 @@
+[
+  {"name":"int equals float","metric":"object","expected":"{\"n\":3}","answer":"{\"n\":3.0}","score":1},
+  {"name":"boolean differs from number","metric":"object","expected":"{\"n\":1}","answer":"{\"n\":true}","score":0},
+  {"name":"nested boolean type distinction","metric":"object","expected":"{\"v\":{\"n\":1}}","answer":"{\"v\":{\"n\":true}}","score":0},
+  {"name":"nested objects deeply equal irrespective of key order","metric":"object","expected":"{\"v\":{\"a\":1,\"b\":[2,3]}}","answer":"{\"v\":{\"b\":[2.0,3],\"a\":1.0}}","score":1},
+  {"name":"arrays are ordered","metric":"object","expected":"{\"v\":[1,2]}","answer":"{\"v\":[2,1]}","score":0},
+  {"name":"extra and missing keys","metric":"object","expected":"{\"a\":1,\"b\":2}","answer":"{\"b\":2,\"c\":3}","score":0.3333333333333333},
+  {"name":"fenced JSON scores zero","metric":"object","expected":"{\"a\":1}","answer":"```json\n{\"a\":1}\n```","score":0},
+  {"name":"NaN rejected","metric":"object","expected":"{\"a\":0}","answer":"{\"a\":NaN}","score":0},
+  {"name":"null values","metric":"object","expected":"{\"a\":null}","answer":"{\"a\":null}","score":1},
+  {"name":"unicode case normalization","metric":"exact","expected":"Straße","answer":"STRAẞE","score":1},
+  {"name":"whitespace normalization","metric":"exact","expected":" a\tb\nc ","answer":"A  B C","score":1},
+  {"name":"duplicate keys use last JSON value","metric":"object","expected":"{\"a\":2}","answer":"{\"a\":1,\"a\":2}","score":1},
+  {"name":"prototype-like keys","metric":"object","expected":"{\"__proto__\":{\"polluted\":false},\"constructor\":1}","answer":"{\"constructor\":1,\"__proto__\":{\"polluted\":false}}","score":1},
+  {"name":"infinite rejected","metric":"object","expected":"{\"a\":0}","answer":"{\"a\":Infinity}","score":0},
+  {"name":"NaN is allowed inside a string","metric":"object","expected":"{\"a\":\"NaN\"}","answer":"{\"a\":\"NaN\"}","score":1},
+  {"name":"numbers compare as doubles","metric":"object","expected":"{\"a\":9007199254740993}","answer":"{\"a\":9007199254740992}","score":1},
+  {"name":"letters are not whitespace","metric":"exact","expected":"glass","answer":"gla","score":0},
+  {"name":"non-breaking space and BOM collapse","metric":"exact","expected":"a b","answer":"\ufeffa\u00a0 b","score":1},
+  {"name":"control separator is not whitespace","metric":"exact","expected":"a b","answer":"a\u001cb","score":0},
+  {"name":"string differs from number","metric":"object","expected":"{\"a\":1}","answer":"{\"a\":\"1\"}","score":0}
+]

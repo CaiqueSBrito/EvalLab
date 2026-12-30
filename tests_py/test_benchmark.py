@@ -1,10 +1,19 @@
 import unittest
+import json
+from pathlib import Path
 from urllib.error import HTTPError
 
 from benchmark import Case, measure
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_shared_scoring_fixtures(self):
+        fixtures = json.loads(Path(__file__).resolve().parents[1].joinpath('scoring-fixtures.json').read_text())
+        for fixture in fixtures:
+            with self.subTest(fixture=fixture['name']):
+                case = Case('fixture', 'fixture', '', fixture['expected'], fixture['metric'])
+                self.assertEqual(case.evaluate(fixture['answer']), fixture['score'])
+
     def test_exact_preserves_unrequested_explanation_as_failure(self):
         case = Case('1', 'QA', 'Name the city', 'New York')
         self.assertEqual(case.evaluate(' NEW\nYork '), 1)
@@ -17,6 +26,17 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(case.evaluate('{"total":9,"paid":true}'), 1)
         self.assertEqual(case.evaluate('not JSON'), 0)
         self.assertEqual(case.evaluate('[]'), 0)
+
+    def test_published_scores_are_unchanged(self):
+        root = Path(__file__).resolve().parents[1]
+        results = json.loads(root.joinpath('public/results.json').read_text())
+        cases = json.loads(root.joinpath('cases.json').read_text())
+        by_id = {case['case_id']: case for case in cases}
+        for row in results['rows']:
+            with self.subTest(model=row['model'], case_id=row['case_id']):
+                original = Case(row['case_id'], row['category'], row['prompt'], by_id[row['case_id']]['expected'],
+                                by_id[row['case_id']].get('metric', 'exact'))
+                self.assertEqual(original.evaluate(row['answer']), row['score'])
 
     def test_missing_price_is_not_free(self):
         case = Case('3', 'Math', '2+2', '4')

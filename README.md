@@ -2,7 +2,7 @@
 
 [Open the benchmark dashboard](https://caiquesbrito.github.io/EvalLab/) · [Inspect the measured responses](public/results.json) · [Read the test cases](cases.json)
 
-Inspect measured responses without a key, or use **Playground** with your own OpenRouter API key. Run a single prompt or import up to 50 cases in the `cases.json` format. Models run concurrently per case, with temperature 0 and a 256-token output limit. An optional third model grades each answer separately. Judge scores do not replace deterministic checks. Projections for 100,000 requests use each candidate's mean known cost, excluding the judge.
+Inspect measured responses without a key, or use **Playground** with your own OpenRouter API key. Run a single prompt or import up to 50 cases in the `cases.json` format. Models run concurrently per case, with temperature 0 and a 96-token output limit. An optional third model grades each answer separately. Judge scores do not replace deterministic checks. Projections for 100,000 requests use each candidate's mean known cost, excluding the judge.
  
 **Edit & rerun** keeps the case ID for prompt comparisons. In **History**, select a baseline and open another run. Only the same model, case ID and reference are comparable. Export JSON before clearing local history. Runs including prompts and answers are stored in this browser. The key is never saved by EvalLab. Live requests send prompts to OpenRouter; judging also sends answers and references. Avoid sensitive data. Each request can incur charges.
 
@@ -46,7 +46,8 @@ The runner prefers `usage.cost` in USD, including zero. Otherwise, `prices.json`
 ## Evaluation contract
 
 - `--cases` accepts a JSON array like `cases.json`. Each `case_id` is unique. All models receive the same ordered prompts in separate requests, without conversation history.
-- `exact` (default) normalizes whitespace and case but does not strip explanations or punctuation. `object` compares a flat JSON object to the reference, ignoring key order. Score = correctly typed and equal fields divided by the union of keys. Missing and extra fields both count against the score. A pass requires 1.0.
+- `exact` (default) trims, lowercases, then collapses whitespace; it does not strip explanations or punctuation. `object` parses strict JSON objects and compares top-level fields with JSON value semantics: numbers compare by value, booleans remain distinct from numbers at any depth, objects compare deeply regardless of key order, and arrays are ordered. Non-finite constants are rejected. Score = matching top-level keys divided by the union of keys; missing and extra fields count against the score. A pass requires 1.0.
+- The published run used a 96-token output limit, which is also the current Python and browser limit. Both implementations are checked against `scoring-fixtures.json`, and every published row is re-scored in both test suites with its stored score unchanged.
 - The browser validates the run and groups rows by model. Use filters to locate cases; the inspector always shows all responses to the selected case. Leave the reference blank to skip deterministic scoring.
 
 ## Develop

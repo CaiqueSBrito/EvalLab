@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import os
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -23,20 +24,44 @@ class Case:
 
     def evaluate(self, answer):
         if self.metric == 'exact':
-            return float(' '.join(answer.casefold().split()) == ' '.join(self.expected.casefold().split()))
+            return float(normalize_text(answer) == normalize_text(self.expected))
         if self.metric != 'object':
             raise ValueError(f'Unknown metric: {self.metric}')
-        target = json.loads(self.expected)
+        target = parse_json(self.expected)
         try:
-            actual = json.loads(answer)
+            actual = parse_json(answer)
         except (ValueError, RecursionError):
             return 0.0
         if not isinstance(actual, dict):
             return 0.0
-        # Extra fields reduce precision. Treat true and 1 as different JSON values.
-        matches = sum(type(actual.get(k)) is type(v) and actual.get(k) == v
-                      for k, v in target.items() if k in actual)
-        return matches / len(target.keys() | actual.keys())
+        keys = target.keys() | actual.keys()
+        matches = sum(json_equal(target[k], actual[k]) for k in target.keys() & actual.keys())
+        return matches / len(keys) if keys else 1.0
+
+
+# Match the browser: ECMAScript whitespace differs slightly from Python's \s.
+WHITESPACE = re.compile('[\t-\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+')
+
+
+def normalize_text(text):
+    return WHITESPACE.sub(' ', text.lower()).strip(' ')
+
+
+def parse_json(text):
+    def reject_constant(value):
+        raise ValueError(f'Invalid JSON constant: {value}')
+    # Browsers store every JSON number as a double.
+    return json.loads(text, parse_int=float, parse_constant=reject_constant)
+
+
+def json_equal(left, right):
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, list):
+        return len(left) == len(right) and all(json_equal(a, b) for a, b in zip(left, right))
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(json_equal(left[k], right[k]) for k in left)
+    return left == right
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -54,7 +79,7 @@ def ask(base_url, key, model, prompt):
     if key:
         headers['Authorization'] = f'Bearer {key}'
     request = Request(base_url.rstrip('/') + '/chat/completions',
-                      data=json.dumps(payload).encode(), headers=headers)
+                      data=json.dumps(payload, allow_nan=False).encode(), headers=headers)
     with client.open(request, timeout=60) as response:
         result = json.load(response)
     answer = result['choices'][0]['message']['content']
