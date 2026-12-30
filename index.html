@@ -1,14 +1,178 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#102f33" />
-    <meta name="description" content="A transparent, prompt-by-prompt view of model evaluation results." />
-    <title>EvalLab — evaluation journal</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101113" />
+    <title>EvalLab · Model experiments</title>
+    <meta
+      name="description"
+      content="Run prompts across models, compare answers and track benchmark regressions."
+    />
   </head>
   <body>
-    <div id="app"></div>
+    <header>
+      <div class="bar">
+        <strong class="brand"
+          ><svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M2 25V13h6v12zm10 0V4h6v21zm10 0V9h6v16z"
+            /></svg
+          >EvalLab</strong
+        >
+        <nav>
+          <button data-view="report">Results</button
+          ><button data-view="studio">Playground</button
+          ><button data-view="archive">History</button>
+        </nav>
+        <a
+          href="https://github.com/CaiqueSBrito/EvalLab"
+          target="_blank"
+          rel="noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <main>
+      <div id="message" role="status"></div>
+      <section id="report">
+        <div class="row heading">
+          <div>
+            <h1 id="name">Loading results…</h1>
+            <div id="meta"></div>
+          </div>
+          <div class="row actions">
+            <button id="import">Import results</button
+            ><input type="file" hidden id="resultsFile" accept=".json" /><button
+              id="csv"
+            >
+              CSV ↓</button
+            ><button id="new" class="primary">+ New run</button>
+          </div>
+        </div>
+        <div id="metrics"></div>
+        <div class="row filters">
+          <h2>Test cases</h2>
+          <input
+            type="search"
+            id="search"
+            placeholder="Find a case…"
+            aria-label="Search cases"
+          /><select id="category" aria-label="Category"></select
+          ><select id="model" aria-label="Model"></select
+          ><select id="status" aria-label="Outcome">
+            <option value="">All outcomes</option>
+            <option>Pass</option>
+            <option>Fail</option>
+            <option>Error</option>
+            <option>Unscored</option>
+          </select>
+        </div>
+        <div class="work">
+          <div id="cases"></div>
+          <article id="inspect"></article>
+        </div>
+      </section>
+      <section id="studio" hidden>
+        <h1>Playground</h1>
+        <form id="experiment">
+          <fieldset id="setup">
+            <div class="editor">
+              <div class="row">
+                <label for="version">Run name</label
+                ><input
+                  id="version"
+                  value="Prompt v1"
+                  required
+                  maxlength="80"
+                />
+              </div>
+              <div class="row">
+                <button type="button" id="single">Single prompt</button
+                ><button type="button" id="batch">Dataset</button>
+              </div>
+              <div id="one">
+                <label
+                  >Prompt<textarea
+                    required
+                    id="prompt"
+                    rows="7"
+                  ></textarea></label
+                ><label
+                  >Reference answer · optional<input id="expected" /></label
+                ><label
+                  >Scoring<select id="metric">
+                    <option value="exact">Exact match</option>
+                    <option value="object">JSON object</option>
+                  </select></label
+                >
+              </div>
+              <div id="many" hidden>
+                <div class="row">
+                  <button type="button" id="upload">Import cases JSON</button
+                  ><input
+                    type="file"
+                    hidden
+                    id="casesFile"
+                    accept=".json"
+                  /><button type="button" id="sample">Load 12 examples</button>
+                </div>
+                <label
+                  >Cases · up to 50<textarea
+                    id="dataset"
+                    rows="14"
+                    spellcheck="false"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+            <div class="settings">
+              <h2>Models</h2>
+              <div id="models"></div>
+              <label
+                >Independent judge<select id="judge">
+                  <option value="">Off · deterministic scoring only</option>
+                  <option>openai/gpt-4.1-mini</option>
+                  <option>google/gemini-2.5-flash-lite</option>
+                  <option>openai/gpt-4.1-nano</option>
+                </select></label
+              >
+              <label
+                >OpenRouter API key<input
+                  required
+                  id="key"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Session only"
+              /></label>
+              <p>
+                Prompts go directly to OpenRouter. Judging also sends answers
+                and references. Requests incur charges. Your key stays in
+                memory; runs are saved in this browser.
+              </p>
+              <div id="estimate"></div>
+              <button class="primary" type="submit">Run comparison</button>
+            </div>
+          </fieldset>
+          <div class="row">
+            <output id="progress"></output
+            ><button type="button" hidden id="stop">Stop run</button>
+          </div>
+        </form>
+      </section>
+      <section id="archive" hidden>
+        <div class="row heading">
+          <h1>Run history</h1>
+          <button id="clear">Clear saved runs</button>
+        </div>
+        <p>
+          Stored on this device. Choose a baseline, then open another run to
+          compare matching cases.
+        </p>
+        <div id="history"></div>
+      </section>
+    </main>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
